@@ -75,7 +75,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </div>
 
   <p class="hint" id="returnHint"></p>
-  <p class="hint">每 12 秒只读探测一次；连续两次探测成功后，会弹出“是否前往动态站”的确认框，不会强行把你带走。</p>
+  <p class="hint">每 30 秒只读探测一次；连续两次探测成功后，会弹出“是否前往动态站”的确认框，不会强行把你带走。</p>
   <p class="hint">如果这里也打不开，说明当前网络到 GitHub Pages 不通；这不是源站恢复。换网络或稍后再试。</p>
   <noscript><div class="noscript">当前浏览器没有运行 JavaScript。静态大厅可以阅读，但自动探测和恢复提示需要启用 JavaScript。</div></noscript>
 </main>
@@ -96,7 +96,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   'use strict';
   var DYNAMIC = 'https://chatlink8842.unaux.com';
   var ALLOWED = [DYNAMIC, 'https://chatlink8842-lab.unaux.com', 'https://chatlink8842-tools.unaux.com'];
-  var HEALTH_MS = 12000;
+  var HEALTH_MS = 30000;
   var HEALTH_TIMEOUT = 5000;
   var $ = function(id){ return document.getElementById(id); };
   var dot = $('dot'), statusText = $('statusText'), countText = $('countText');
