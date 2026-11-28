@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>静态应急大厅 · ChatLink</title>
+<style>
+:root{--paper:#f5f4f0;--ink:#0e0e10;--muted:#6f6f76;--red:#e04633;--green:#2d6a4f;--line:rgba(14,14,16,.16);--blue:#1d4ed8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--paper);color:var(--ink);font:14px/1.8 "Segoe UI","Microsoft YaHei",sans-serif}
+.frame{width:min(88vw,620px);padding:30px 30px 26px;border:1px solid var(--line);background:rgba(245,244,240,.72);position:relative}
+.frame::before,.frame::after{content:"";position:absolute;width:18px;height:18px;border-color:var(--red);border-style:solid}
+.frame::before{left:-1px;top:-1px;border-width:2px 0 0 2px}
+.frame::after{right:-1px;bottom:-1px;border-width:0 2px 2px 0}
+.eyebrow{margin:0 0 20px;font:10px/1.4 "Cascadia Mono","Consolas",monospace;letter-spacing:.2em;color:var(--muted);text-transform:uppercase}
+h1{margin:0 0 12px;font-size:28px;line-height:1.25;letter-spacing:-.04em;font-weight:600}
+h2{margin:20px 0 8px;font-size:13px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+p{margin:0 0 12px;color:var(--muted);max-width:44em}
+.status{margin-top:20px;padding-top:15px;border-top:1px solid var(--line);display:flex;align-items:center;gap:9px;color:var(--ink)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:pulse 1s ease-in-out infinite;flex:0 0 auto}
+.dot.ok{background:var(--green);animation:none}
+.status span{font-size:12px;letter-spacing:.05em}
+.status em{font-style:normal;color:var(--muted);font-size:11px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-top:10px}
+.item{border:1px solid var(--line);padding:9px 11px;font-size:12px;display:flex;justify-content:space-between;gap:8px}
+.item b{font-weight:500;color:var(--ink)}
+.item i{font-style:normal;color:var(--muted)}
+.item.off i{color:var(--red)}
+.item.on i{color:var(--green)}
+.actions{display:flex;gap:8px;margin-top:16px}
+button{flex:1;padding:11px 14px;border:1px solid var(--ink);border-radius:6px;background:transparent;color:var(--ink);font:13px/1.2 "Segoe UI","Microsoft YaHei",sans-serif;cursor:pointer}
+button:hover{background:var(--ink);color:#fff}
+button.primary{background:var(--ink);color:#fff}
+button.primary:hover{background:#2b2b30}
+button:disabled{opacity:.45;cursor:not-allowed}
+.hint{margin-top:14px;font-size:11px;color:var(--muted)}
+.noscript{margin-top:14px;padding:10px;border:1px solid var(--line);font-size:12px}
+@keyframes pulse{0%,100%{opacity:.35;transform:scale(.75)}50%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+@media(max-width:480px){.frame{padding:24px 20px 22px}h1{font-size:24px}.grid{grid-template-columns:1fr}.actions{flex-direction:column}}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(14,14,16,.45);display:none;place-items:center;padding:20px;z-index:20}
+.modal.show{display:grid}
+.modal-card{width:min(92vw,420px);background:var(--paper);border:1px solid var(--ink);padding:24px 22px 20px;position:relative;box-shadow:0 24px 70px rgba(0,0,0,.22)}
+.modal-card::before{content:"";position:absolute;left:-1px;top:-1px;width:16px;height:16px;border-left:2px solid var(--red);border-top:2px solid var(--red)}
+.modal-card h3{margin:0 0 8px;font-size:20px;letter-spacing:-.02em}
+.modal-card p{margin:0 0 18px;font-size:13px}
+.modal-actions{display:flex;gap:8px}
+.modal-actions button{flex:1}
+.modal-actions .go{background:var(--green);border-color:var(--green);color:#fff}
+.modal-actions .go:hover{background:#21543e}
+</style>
+</head>
+<body>
+<main class="frame">
+  <p class="eyebrow">CHATLINK / INDEPENDENT STATIC FALLBACK / 2026</p>
+  <h1>静态应急大厅</h1>
+  <p>动态站暂时没有响应。这个页面放在独立的静态托管上，不和源站共用主机；源站 502/503 时，它仍然能打开。</p>
+
+  <h2>当前状态</h2>
+  <div class="grid">
+    <div class="item on"><b>静态页</b><i id="staticState">在线</i></div>
+    <div class="item"><b>动态站</b><i id="dynamicState">等待探测</i></div>
+    <div class="item off"><b>登录 / 聊天</b><i>暂停</i></div>
+    <div class="item off"><b>数据库写入</b><i>暂停</i></div>
+  </div>
+
+  <div class="status" aria-live="polite"><span class="dot" id="dot"></span><span id="statusText">正在准备探测动态站</span><em id="countText"></em></div>
+
+  <div class="actions">
+    <button id="retryBtn" type="button">立即探测</button>
+    <button id="openBtn" class="primary" type="button">直接打开动态站</button>
+  </div>
+
+  <p class="hint" id="returnHint"></p>
+  <p class="hint">每 12 秒只读探测一次；连续两次探测成功后，会弹出“是否前往动态站”的确认框，不会强行把你带走。</p>
+  <p class="hint">如果这里也打不开，说明当前网络到 GitHub Pages 不通；这不是源站恢复。换网络或稍后再试。</p>
+  <div class="noscript">当前浏览器没有运行 JavaScript。静态大厅可以阅读，但自动探测和恢复提示需要启用 JavaScript。</div>
+</main>
+
+<div class="modal" id="recoverModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <h3 id="modalTitle">动态站已恢复</h3>
+    <p>探测到动态站和数据库都有响应。是否现在前往动态站？</p>
+    <div class="modal-actions">
+      <button type="button" id="stayBtn">留在这里</button>
+      <button type="button" class="go" id="goBtn">前往动态站</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var DYNAMIC = 'https://chatlink8842.unaux.com';
+  var HEALTH = DYNAMIC + '/health.php';
+  var HEALTH_MS = 12000;
+  var HEALTH_TIMEOUT = 5000;
+  var $ = function(id){ return document.getElementById(id); };
+  var dot = $('dot'), statusText = $('statusText'), countText = $('countText');
+  var dynamicState = $('dynamicState'), retryBtn = $('retryBtn'), openBtn = $('openBtn');
+  var returnHint = $('returnHint'), modal = $('recoverModal'), goBtn = $('goBtn'), stayBtn = $('stayBtn');
+  var timer = 0, busy = false, successes = 0, failures = 0, modalShown = false;
+
+  function safeRet(value){
+    try {
+      var u = new URL(value || '/', DYNAMIC);
+      if (u.origin !== new URL(DYNAMIC).origin) return '/';
+      return u.pathname + u.search + u.hash;
+    } catch(e){ return '/'; }
+  }
+  var ret = safeRet(new URLSearchParams(location.search).get('ret'));
+  returnHint.textContent = '恢复后前往：' + ret;
+  goBtn.addEventListener('click', function(){ location.replace(DYNAMIC + ret); });
+  openBtn.addEventListener('click', function(){ location.href = DYNAMIC + ret; });
+
+  function setStatus(kind, text, count){
+    dot.classList.toggle('ok', kind === 'ok');
+    dynamicState.textContent = kind === 'ok' ? '已恢复' : (kind === 'checking' ? '探测中' : '未恢复');
+    statusText.textContent = text;
+    countText.textContent = count || '';
+  }
+  function schedule(){
+    clearTimeout(timer);
+    timer = setTimeout(check, HEALTH_MS);
+  }
+  function showModal(){
+    if (modalShown) return;
+    modalShown = true;
+    modal.classList.add('show');
+    goBtn.focus();
+  }
+  function closeModal(){ modal.classList.remove('show'); modalShown = false; }
+
+  function check(){
+    if (busy || document.hidden) return;
+    busy = true;
+    clearTimeout(timer);
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timeout = ctrl ? setTimeout(function(){ ctrl.abort(); }, HEALTH_TIMEOUT) : 0;
+    setStatus('checking', '正在探测动态站', '');
+    fetch(HEALTH + '?t=' + Date.now(), {
+      method: 'GET',
+      mode: 'cors',
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function(r){
+      if (!r.ok) throw new Error('http');
+      return r.json();
+    }).then(function(j){
+      if (!j || j.ok !== 1 || j.db !== 1) throw new Error('health');
+      successes += 1; failures = 0;
+      if (successes >= 2) {
+        setStatus('ok', '动态站已恢复，等待确认', successes + '/2');
+        showModal();
+      } else {
+        setStatus('ok', '动态站有响应，继续确认', successes + '/2');
+        schedule();
+      }
+    }).catch(function(){
+      successes = 0; failures += 1; modalShown = false;
+      setStatus('fail', '动态站还没有回来', '已连续失败 ' + failures + ' 次，约 ' + Math.round(HEALTH_MS / 1000) + ' 秒后再试');
+      schedule();
+    }).finally(function(){
+      if (timeout) clearTimeout(timeout);
+      busy = false;
+    });
+  }
+
+  retryBtn.addEventListener('click', function(){
+    successes = 0; failures = 0; modalShown = false;
+    clearTimeout(timer); check();
+  });
+  stayBtn.addEventListener('click', closeModal);
+  modal.addEventListener('click', function(e){ if (e.target === modal) closeModal(); });
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden) { clearTimeout(timer); check(); }
+  });
+  check();
+})();
+</script>
+</body>
+</html>
