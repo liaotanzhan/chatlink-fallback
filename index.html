@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>静态应急大厅 · ChatLink</title>
+<link rel="icon" href="data:,">
 <style>
 :root{--paper:#f5f4f0;--ink:#0e0e10;--muted:#6f6f76;--red:#e04633;--green:#2d6a4f;--line:rgba(14,14,16,.16);--blue:#1d4ed8}
 *{box-sizing:border-box}
@@ -94,7 +95,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 (function(){
   'use strict';
   var DYNAMIC = 'https://chatlink8842.unaux.com';
-  var HEALTH = DYNAMIC + '/health.php';
+  var ALLOWED = [DYNAMIC, 'https://chatlink8842-lab.unaux.com', 'https://chatlink8842-tools.unaux.com'];
   var HEALTH_MS = 12000;
   var HEALTH_TIMEOUT = 5000;
   var $ = function(id){ return document.getElementById(id); };
@@ -103,17 +104,18 @@ button:disabled{opacity:.45;cursor:not-allowed}
   var returnHint = $('returnHint'), modal = $('recoverModal'), goBtn = $('goBtn'), stayBtn = $('stayBtn');
   var timer = 0, busy = false, successes = 0, failures = 0, modalShown = false;
 
-  function safeRet(value){
+  function parseReturn(value){
     try {
       var u = new URL(value || '/', DYNAMIC);
-      if (u.origin !== new URL(DYNAMIC).origin) return '/';
-      return u.pathname + u.search + u.hash;
-    } catch(e){ return '/'; }
+      if (ALLOWED.indexOf(u.origin) === -1) return { origin: DYNAMIC, path: '/' };
+      return { origin: u.origin, path: u.pathname + u.search + u.hash };
+    } catch(e){ return { origin: DYNAMIC, path: '/' }; }
   }
-  var ret = safeRet(new URLSearchParams(location.search).get('ret'));
-  returnHint.textContent = '恢复后前往：' + ret;
-  goBtn.addEventListener('click', function(){ location.replace(DYNAMIC + ret); });
-  openBtn.addEventListener('click', function(){ location.href = DYNAMIC + ret; });
+  var ret = parseReturn(new URLSearchParams(location.search).get('ret'));
+  var HEALTH = ret.origin + '/health.php';
+  returnHint.textContent = '恢复后前往：' + ret.origin + ret.path;
+  goBtn.addEventListener('click', function(){ location.replace(ret.origin + ret.path); });
+  openBtn.addEventListener('click', function(){ location.href = ret.origin + ret.path; });
 
   function setStatus(kind, text, count){
     dot.classList.toggle('ok', kind === 'ok');
