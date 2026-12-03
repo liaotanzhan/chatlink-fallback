@@ -30,13 +30,15 @@ p{margin:0 0 12px;color:var(--muted);max-width:44em}
 .item.off i{color:var(--red)}
 .item.on i{color:var(--green)}
 .actions{display:flex;gap:8px;margin-top:16px}
-button{flex:1;padding:11px 14px;border:1px solid var(--ink);border-radius:6px;background:transparent;color:var(--ink);font:13px/1.2 "Segoe UI","Microsoft YaHei",sans-serif;cursor:pointer}
-button:hover{background:var(--ink);color:#fff}
-button.primary{background:var(--ink);color:#fff}
-button.primary:hover{background:#2b2b30}
-button:disabled{opacity:.45;cursor:not-allowed}
+.btn{flex:1;display:block;text-align:center;padding:11px 14px;border:1px solid var(--ink);border-radius:6px;background:transparent;color:var(--ink);font:13px/1.2 "Segoe UI","Microsoft YaHei",sans-serif;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--ink);color:#fff}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary:hover{background:#2b2b30}
+.btn.go{background:var(--green);border-color:var(--green);color:#fff}
+.btn.go:hover{background:#21543e}
 .hint{margin-top:14px;font-size:11px;color:var(--muted)}
 .noscript{margin-top:14px;padding:10px;border:1px solid var(--line);font-size:12px}
+.noscript a{color:var(--blue);display:inline-block;margin:4px 12px 0 0}
 @keyframes pulse{0%,100%{opacity:.35;transform:scale(.75)}50%{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.dot{animation:none}}
 @media(max-width:480px){.frame{padding:24px 20px 22px}h1{font-size:24px}.grid{grid-template-columns:1fr}.actions{flex-direction:column}}
@@ -48,16 +50,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .modal-card h3{margin:0 0 8px;font-size:20px;letter-spacing:-.02em}
 .modal-card p{margin:0 0 18px;font-size:13px}
 .modal-actions{display:flex;gap:8px}
-.modal-actions button{flex:1}
-.modal-actions .go{background:var(--green);border-color:var(--green);color:#fff}
-.modal-actions .go:hover{background:#21543e}
+.modal-actions .btn{flex:1}
 </style>
 </head>
 <body>
 <main class="frame">
   <p class="eyebrow">CHATLINK / INDEPENDENT STATIC FALLBACK / 2026</p>
   <h1>静态应急大厅</h1>
-  <p>动态站暂时没有响应。这个页面放在独立的静态托管上，不和源站共用主机；源站 502/503 时，它仍然能打开。</p>
+  <p>动态站暂时没有响应。这个页面放在独立的静态托管上，不和源站共用主机；源站 502/503 时，它仍然能打开。下面的链接不依赖脚本，浏览器禁用 JavaScript 也能直接点。</p>
 
   <h2>当前状态</h2>
   <div class="grid">
@@ -70,14 +70,19 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div class="status" aria-live="polite"><span class="dot" id="dot"></span><span id="statusText">正在准备探测动态站</span><em id="countText"></em></div>
 
   <div class="actions">
-    <button id="retryBtn" type="button">立即探测</button>
-    <button id="openBtn" class="primary" type="button">直接打开动态站</button>
+    <button id="retryBtn" type="button" class="btn">立即探测</button>
+    <a id="openBtn" class="btn primary" href="https://chatlink8842.22web.org/">直接打开动态站</a>
   </div>
 
   <p class="hint" id="returnHint"></p>
-  <p class="hint">每 5 分钟只读探测一次；连续两次探测成功后，会弹出“是否前往动态站”的确认框，不会强行把你带走。</p>
+  <p class="hint">每 5 分钟只读探测一次；连续两次探测成功后，会弹出“是否前往动态站”的确认框，点“前往”才走，不会强行把你带走。</p>
   <p class="hint">如果这里也打不开，说明当前网络到 GitHub Pages 不通；这不是源站恢复。换网络或稍后再试。</p>
-  <noscript><div class="noscript">当前浏览器没有运行 JavaScript。静态大厅可以阅读，但自动探测和恢复提示需要启用 JavaScript。</div></noscript>
+
+  <noscript>
+    <div class="noscript">当前浏览器没有运行 JavaScript。自动探测用不了，但链接可以直接点：
+      <a id="noscriptOpen" href="https://chatlink8842.22web.org/" target="_blank" rel="noopener">直接打开动态站</a>
+    </div>
+  </noscript>
 </main>
 
 <div class="modal" id="recoverModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -85,8 +90,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <h3 id="modalTitle">动态站已恢复</h3>
     <p>探测到动态站和数据库都有响应。是否现在前往动态站？</p>
     <div class="modal-actions">
-      <button type="button" id="stayBtn">留在这里</button>
-      <button type="button" class="go" id="goBtn">前往动态站</button>
+      <button type="button" id="stayBtn" class="btn">留在这里</button>
+      <a type="button" id="goBtn" class="btn go" href="https://chatlink8842.22web.org/">前往动态站</a>
     </div>
   </div>
 </div>
@@ -94,7 +99,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <script>
 (function(){
   'use strict';
-  var DYNAMIC = 'https://chatlink8842.unaux.com';
+  var DYNAMIC = 'https://chatlink8842.22web.org';
   var ALLOWED = [DYNAMIC, 'https://chatlink8842-lab.unaux.com', 'https://chatlink8842-tools.unaux.com'];
   var HEALTH_MS = 300000;
   var HEALTH_TIMEOUT = 5000;
@@ -113,9 +118,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
   }
   var ret = parseReturn(new URLSearchParams(location.search).get('ret'));
   var HEALTH = ret.origin + '/health.php';
-  returnHint.textContent = '恢复后前往：' + ret.origin + ret.path;
-  goBtn.addEventListener('click', function(){ location.replace(ret.origin + ret.path); });
-  openBtn.addEventListener('click', function(){ location.href = ret.origin + ret.path; });
+  var retUrl = ret.origin + ret.path;
+  returnHint.textContent = '恢复后前往：' + retUrl;
+  openBtn.href = retUrl;
+  goBtn.href = retUrl;
 
   function setStatus(kind, text, count){
     dot.classList.toggle('ok', kind === 'ok');
@@ -143,9 +149,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     var timeout = ctrl ? setTimeout(function(){ ctrl.abort(); }, HEALTH_TIMEOUT) : 0;
     setStatus('checking', '正在探测动态站', '');
     fetch(HEALTH + '?t=' + Date.now(), {
-      method: 'GET',
-      mode: 'cors',
-      cache: 'no-store',
+      method: 'GET', mode: 'cors', cache: 'no-store',
       signal: ctrl ? ctrl.signal : undefined
     }).then(function(r){
       if (!r.ok) throw new Error('http');
